@@ -90,6 +90,7 @@ co migrate-db duckdb
 - ClickHouse 要求 25.6+ 服务端和支持持久 UUID 的数据库引擎（自建环境通常使用 `Atomic`）。单个数据库和表前缀只允许一个活动 AnnaProtect 写入端；必须保留插件目录下的 `.clickhouse-writer`，不支持复制该文件、多个活动写入端或 Replicated/Distributed 表。
 - ClickHouse 按时间清理时会删除完整覆盖的月分区；部分覆盖或带筛选条件时执行精确 mutation。手动 `#optimize` 会额外执行昂贵的 `OPTIMIZE TABLE ... FINAL`，通常不需要。
 - DuckDB 使用独立根连接、事务边界处理和空间分段索引，按区块与坐标缩小大范围查询的扫描行数。
+- DuckDB 在运行期间会周期性 checkpoint；停服时批量提交已加载实体的位置快照，避免为每个实体单独提交事务并把全部刷盘工作堆到关服阶段。
 - DuckDB 查询对区块数、实体键数、所需记录 ID 和过滤器探测量设有上限；超出可安全优化的范围时退化为普通表查询，避免生成失控 SQL。
 - DuckDB 的内存、线程数和临时目录容量可配置；初次安装且本机 DuckDB 原生库不可用时，会回退到 SQLite 并更新配置，避免空目录首次启动失败。
 - SQLite 连接设置 `busy_timeout` 和 WAL 自动 checkpoint；遇到锁竞争时事务会有限重试，并以限频诊断日志输出暂停、事务、重载和连接状态。

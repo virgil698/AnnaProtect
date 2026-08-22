@@ -34,6 +34,8 @@ import net.coreprotect.utility.EntitySpawnTracking;
 
 public class Process {
 
+    private static final int DUCKDB_SHUTDOWN_LOCATION_BATCH_SIZE = 1000;
+
     public static final int BLOCK_BREAK = 0;
     public static final int BLOCK_PLACE = 1;
     public static final int SIGN_TEXT = 2;
@@ -138,8 +140,6 @@ public class Process {
             Statement statement = connection.createStatement();
             ConsumerWriteBatch batch = Database.openConsumerWriteBatch(connection);
             writeBatch = batch;
-            Database.performCheckpoint(statement, ConfigHandler.databaseType, lastRun);
-
             Consumer.isPaused = true;
             consumerData = Consumer.consumer.get(processId);
             users = Consumer.consumerUsers.get(processId);
@@ -158,6 +158,7 @@ public class Process {
                     deferConsumerRetry();
                     return;
                 }
+                checkpointAfterCommit(statement, lastRun);
                 statement.close();
                 Consumer.consumer_id.put(processId, new Integer[] { 0, 0 });
                 Consumer.isPaused = false;
@@ -254,7 +255,7 @@ public class Process {
                     Material replaceType = (Material) data[4];
                     int replaceData = (int) data[5];
                     int forceData = (int) data[6];
-                    boolean isolatedTransaction = requiresIsolatedDuckDBTransaction(action);
+                    boolean isolatedTransaction = requiresIsolatedDuckDBTransaction(action, consumerObject.get(id));
 
                     if (isolatedTransaction && i > processedThrough) {
                         boolean committed = commit(writeBatch);
@@ -474,7 +475,9 @@ public class Process {
 
                             // If interrupt requested, commit data, sleep, and resume processing
                             boolean interrupted = Consumer.interrupt;
-                            if ((interrupted || writeBatch.shouldCommit()) && !isolatedTransaction) {
+                            boolean shutdownLocationBatch = isDuckDBShutdownLocationUpdate(action, object)
+                                    && (i + 1 - processedThrough) >= DUCKDB_SHUTDOWN_LOCATION_BATCH_SIZE;
+                            if ((interrupted || writeBatch.shouldCommit() || shutdownLocationBatch) && !isolatedTransaction) {
                                 boolean committed = commit(writeBatch);
                                 if (committed) {
                                     processedThrough = i + 1;
@@ -545,6 +548,7 @@ public class Process {
             clearConsumerData(processId, consumerData, users, consumerObject);
             consumerDataCleared = true;
 
+            checkpointAfterCommit(statement, lastRun);
             statement.close();
         }
         catch (Exception e) {
@@ -920,11 +924,28 @@ public class Process {
         }
     }
 
-    private static boolean requiresIsolatedDuckDBTransaction(int action) {
+    static boolean requiresIsolatedDuckDBTransaction(int action, Object object) {
         if (!ConfigHandler.databaseType.isDuckDB()) {
             return false;
         }
+        if (isDuckDBShutdownLocationUpdate(action, object)) {
+            return false;
+        }
         return action == ENTITY_CONTAINER_TRANSACTION || action == ENTITY_INTERACTION || action == ENTITY_CONTAINER_ROLLBACK_UPDATE || action == ENTITY_CONTAINER_TRANSITION_UPDATE || action == ENTITY_SPAWN_LOG || action == ENTITY_SPAWN_UPDATE;
+    }
+
+    private static boolean isDuckDBShutdownLocationUpdate(int action, Object object) {
+        return ConfigHandler.databaseType.isDuckDB() && ConfigHandler.shutdownDrainRunning && action == ENTITY_SPAWN_UPDATE
+                && object instanceof EntitySpawnData && ((EntitySpawnData) object).getOperation() == EntitySpawnData.Operation.LOCATION;
+    }
+
+    private static void checkpointAfterCommit(Statement statement, boolean lastRun) {
+        try {
+            Database.performCheckpoint(statement, ConfigHandler.databaseType, lastRun);
+        }
+        catch (Exception exception) {
+            ErrorReporter.report(exception);
+        }
     }
 
     private static TransactionOutcome transactionOutcome(boolean committed) {

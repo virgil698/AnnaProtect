@@ -52,25 +52,25 @@ public class ShutdownService {
             LookupQueryExecutor.shutdown();
             Extensions.stopBackgroundService();
             AutoPurgeService.stop();
-
-            // Log disconnections of online players if server is stopping
-            if (ConfigHandler.serverRunning && PaperAdapter.ADAPTER.isStopping(plugin.getServer())) {
-                for (Player player : plugin.getServer().getOnlinePlayers()) {
-                    PlayerQuitListener.queuePlayerQuit(player);
-                }
-            }
-
-            // Revert any teleport blocks if not using Folia
-            if (!ConfigHandler.isFolia) {
-                revertTeleportBlocks();
-            }
-
-            if (ConfigHandler.serverRunning) {
-                EntitySpawnTracking.queueLoadedLocationsForShutdown();
-            }
-
             ConfigHandler.shutdownDrainRunning = true;
+
             try {
+                // Log disconnections of online players if server is stopping
+                if (ConfigHandler.serverRunning && PaperAdapter.ADAPTER.isStopping(plugin.getServer())) {
+                    for (Player player : plugin.getServer().getOnlinePlayers()) {
+                        PlayerQuitListener.queuePlayerQuit(player);
+                    }
+                }
+
+                // Revert any teleport blocks if not using Folia
+                if (!ConfigHandler.isFolia) {
+                    revertTeleportBlocks();
+                }
+
+                if (ConfigHandler.serverRunning) {
+                    EntitySpawnTracking.queueLoadedLocationsForShutdown();
+                }
+
                 EntityInteractionListener.flushPendingInteractions();
                 InventoryChangeListener.flushPendingTransactionsForShutdown();
 

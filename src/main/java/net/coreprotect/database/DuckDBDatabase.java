@@ -18,7 +18,10 @@ import net.coreprotect.consumer.process.Process;
 
 final class DuckDBDatabase {
 
+    private static final long CHECKPOINT_INTERVAL_NANOS = java.util.concurrent.TimeUnit.MINUTES.toNanos(5);
+    private static final long CHECKPOINT_RETRY_NANOS = java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
     private static DuckDBConnection rootConnection;
+    private static long nextCheckpointNanos;
 
     private DuckDBDatabase() {
         throw new IllegalStateException("Database class");
@@ -31,6 +34,7 @@ final class DuckDBDatabase {
 
         File databaseFile = new File(ConfigHandler.path, ConfigHandler.duckdb);
         rootConnection = openConnection(databaseFile);
+        nextCheckpointNanos = System.nanoTime() + CHECKPOINT_INTERVAL_NANOS;
     }
 
     static DuckDBConnection openConnection(File databaseFile) throws Exception {
@@ -72,8 +76,19 @@ final class DuckDBDatabase {
             }
         }
         finally {
+            nextCheckpointNanos = 0L;
             DuckDBSpatialIndex.reset();
         }
+    }
+
+    static synchronized void checkpoint(Statement statement, boolean force) throws SQLException {
+        long now = System.nanoTime();
+        if (!force && now < nextCheckpointNanos) {
+            return;
+        }
+        nextCheckpointNanos = now + CHECKPOINT_RETRY_NANOS;
+        statement.execute("CHECKPOINT");
+        nextCheckpointNanos = now + CHECKPOINT_INTERVAL_NANOS;
     }
 
     static void createTables(String prefix, Connection forceConnection, boolean purge) throws Exception {

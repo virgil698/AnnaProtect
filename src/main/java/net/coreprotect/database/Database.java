@@ -312,6 +312,10 @@ public class Database extends Queue {
     }
 
     public static void performCheckpoint(Statement statement, DatabaseType databaseType, boolean shutdown) throws SQLException {
+        if (databaseType.isDuckDB()) {
+            DuckDBDatabase.checkpoint(statement, shutdown);
+            return;
+        }
         if (!databaseType.isSQLite() || !shutdown) {
             return;
         }
