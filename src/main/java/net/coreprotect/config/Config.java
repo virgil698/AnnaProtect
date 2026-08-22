@@ -22,7 +22,6 @@ import net.coreprotect.CoreProtect;
 import net.coreprotect.consumer.Consumer;
 import net.coreprotect.language.Language;
 import net.coreprotect.thread.Scheduler;
-import net.coreprotect.utility.VersionUtils;
 
 public class Config extends Language {
 
@@ -53,6 +52,8 @@ public class Config extends Language {
     public String ENTITY_KILL_MODE;
     public String AUTO_PURGE;
     public String AUTO_PURGE_TIME;
+    public int AUTO_PURGE_BATCH_SIZE;
+    public int AUTO_PURGE_BATCH_DELAY;
     public boolean ENABLE_SSL;
     public boolean CLICKHOUSE_TLS;
     public boolean DISABLE_WAL;
@@ -142,6 +143,9 @@ public class Config extends Language {
         DEFAULT_VALUES.put("lookup-queue-size", "32");
         DEFAULT_VALUES.put("language", "auto");
         DEFAULT_VALUES.put("auto-purge", "false");
+        DEFAULT_VALUES.put("auto-purge-time", "00:00");
+        DEFAULT_VALUES.put("auto-purge-batch-size", "5000");
+        DEFAULT_VALUES.put("auto-purge-batch-delay", "50");
         DEFAULT_VALUES.put("check-updates", "true");
         DEFAULT_VALUES.put("error-reporting", "true");
         DEFAULT_VALUES.put("api-enabled", "true");
@@ -201,6 +205,9 @@ public class Config extends Language {
         HEADERS.put("lookup-queue-size", new String[] { "# Maximum number of waiting lookup queries. New lookups are rejected with a database busy message when this queue is full.", "# Restart the server after changing this setting." });
         HEADERS.put("language", new String[] { "# Set to auto to use the server JVM locale (for example, zh-CN for Simplified Chinese).", "# Set a language code explicitly to override automatic detection. List: https://coreprotect.net/languages/" });
         HEADERS.put("auto-purge", new String[] { "# Automatically purge data older than the configured time.", "# Examples: 30d, 12w, 6mo. Set to false to disable." });
+        HEADERS.put("auto-purge-time", new String[] { "# Local server time for the daily automatic purge check (24-hour HH:mm)." });
+        HEADERS.put("auto-purge-batch-size", new String[] { "# Maximum rows removed by each automatic purge statement." });
+        HEADERS.put("auto-purge-batch-delay", new String[] { "# Milliseconds to wait between automatic purge batches." });
         HEADERS.put("check-updates", new String[] { "# If enabled, AnnaProtect will check for updates when your server starts up.", "# If an update is available, you'll be notified via your server console.", });
         HEADERS.put("error-reporting", new String[] { "# Automatically sends errors to the plugin author." });
         HEADERS.put("api-enabled", new String[] { "# If enabled, other plugins will be able to utilize the AnnaProtect API.", });
@@ -287,6 +294,8 @@ public class Config extends Language {
         this.LANGUAGE = this.getString("language");
         this.AUTO_PURGE = this.getString("auto-purge");
         this.AUTO_PURGE_TIME = this.getString("auto-purge-time");
+        this.AUTO_PURGE_BATCH_SIZE = this.getInt("auto-purge-batch-size", 5000);
+        this.AUTO_PURGE_BATCH_DELAY = this.getInt("auto-purge-batch-delay", 50);
         this.CHECK_UPDATES = this.getBoolean("check-updates");
         this.ERROR_REPORTING = this.getBoolean("error-reporting");
         this.API_ENABLED = this.getBoolean("api-enabled");
@@ -565,9 +574,6 @@ public class Config extends Language {
                 final String configuredValue = this.config.get(key);
 
                 if (configuredValue != null) {
-                    continue;
-                }
-                if (key.equals("auto-purge") && VersionUtils.isCommunityEdition()) {
                     continue;
                 }
                 if (key.equals("database-type") && !writeHeader) {

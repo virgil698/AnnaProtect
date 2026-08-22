@@ -154,6 +154,7 @@ public class PluginInitializationService {
         cacheCleanUpThread.start();
 
         Consumer.startConsumer();
+        AutoPurgeService.start(plugin);
         EntitySpawnTracking.initializeLoadedEntities();
         Extensions.startBackgroundService();
     }

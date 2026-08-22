@@ -96,6 +96,13 @@ public class Scheduler {
         }
     }
 
+    public static Object scheduleAsyncRepeatingTask(CoreProtect plugin, Runnable task, int delay, int period) {
+        if (ConfigHandler.isFolia) {
+            return plugin.getServer().getAsyncScheduler().runAtFixedRate(plugin, value -> task.run(), delay * 50L, period * 50L, TimeUnit.MILLISECONDS);
+        }
+        return plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, task, delay, period);
+    }
+
     public static void scheduleSyncDelayedTask(CoreProtect plugin, Runnable task, int delay) {
         scheduleSyncDelayedTask(plugin, task, null, delay);
     }

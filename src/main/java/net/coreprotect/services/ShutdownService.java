@@ -51,6 +51,7 @@ public class ShutdownService {
             PlaceholderAPIHook.unregister();
             LookupQueryExecutor.shutdown();
             Extensions.stopBackgroundService();
+            AutoPurgeService.stop();
 
             // Log disconnections of online players if server is stopping
             if (ConfigHandler.serverRunning && PaperAdapter.ADAPTER.isStopping(plugin.getServer())) {
