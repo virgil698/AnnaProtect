@@ -198,7 +198,7 @@ public class PluginChannelListener implements Listener {
                 break;
         }
 
-        Chat.sendMessage(commandSender, Color.DARK_AQUA + "AnnaProtect " + Color.WHITE + "- " + Phrase.build(Phrase.NETWORK_TEST));
+        Chat.sendMessage(commandSender, Color.DARK_AQUA + "NekoProtect " + Color.WHITE + "- " + Phrase.build(Phrase.NETWORK_TEST));
     }
 
     private void send(CommandSender commandSender, byte[] msgBytes) {

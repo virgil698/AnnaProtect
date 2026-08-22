@@ -148,12 +148,12 @@ public final class SQLiteToDuckDBMigration {
             Path source = new File(ConfigHandler.path, ConfigHandler.sqlite).toPath();
             Path target = new File(ConfigHandler.path, ConfigHandler.duckdb).toPath();
             MigrationResult result = migrate(source, target, ConfigHandler.prefix, new ConsoleProgress(sender));
-            send(sender, "Verified " + result.getTarget().getFileName() + ". Switching AnnaProtect to DuckDB.");
+            send(sender, "Verified " + result.getTarget().getFileName() + ". Switching NekoProtect to DuckDB.");
 
             DatabaseConfigWriter.persistDatabaseType(DatabaseType.DUCKDB);
             targetSelected = true;
             if (!ConfigHandler.performInitialization(false)) {
-                throw new IllegalStateException("DuckDB initialized but AnnaProtect could not activate it");
+                throw new IllegalStateException("DuckDB initialized but NekoProtect could not activate it");
             }
             EntitySpawnTracking.invalidateDatabaseVerification();
             resumePersistence = true;
@@ -264,7 +264,7 @@ public final class SQLiteToDuckDBMigration {
         for (Column column : targetColumns) {
             insertColumns.add(quote(column.name));
             if ("rowid".equalsIgnoreCase(column.name)) {
-                projection.add("rowid AS " + quote("annaprotect_migration_rowid"));
+                projection.add("rowid AS " + quote("nekoprotect_migration_rowid"));
                 continue;
             }
             String sourceColumn = sourceColumns.get(column.name.toLowerCase(Locale.ROOT));
@@ -456,7 +456,7 @@ public final class SQLiteToDuckDBMigration {
     }
 
     private static void send(CommandSender sender, String message) {
-        Chat.sendMessage(sender, Color.DARK_AQUA + "AnnaProtect " + Color.WHITE + "- " + message);
+        Chat.sendMessage(sender, Color.DARK_AQUA + "NekoProtect " + Color.WHITE + "- " + message);
     }
 
     private static String quote(String identifier) {

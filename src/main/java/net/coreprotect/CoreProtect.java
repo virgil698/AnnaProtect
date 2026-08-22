@@ -43,11 +43,16 @@ public final class CoreProtect extends JavaPlugin {
         instance = this;
         File dataFolder = this.getDataFolder();
         File parentFolder = dataFolder.getParentFile();
-        File legacyFolder = parentFolder == null ? null : new File(parentFolder, "CoreProtect");
         File[] currentFiles = dataFolder.isDirectory() ? dataFolder.listFiles() : null;
         boolean currentFolderUnused = !dataFolder.exists() || (currentFiles != null && currentFiles.length == 0);
-        if (currentFolderUnused && legacyFolder != null && legacyFolder.isDirectory()) {
-            dataFolder = legacyFolder;
+        if (currentFolderUnused && parentFolder != null) {
+            File[] legacyFolders = { new File(parentFolder, "AnnaProtect"), new File(parentFolder, "CoreProtect") };
+            for (File legacyFolder : legacyFolders) {
+                if (legacyFolder.isDirectory()) {
+                    dataFolder = legacyFolder;
+                    break;
+                }
+            }
         }
         ConfigHandler.path = dataFolder.getPath() + File.separator;
 

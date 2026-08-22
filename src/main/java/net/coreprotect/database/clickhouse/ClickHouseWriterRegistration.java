@@ -87,7 +87,7 @@ final class ClickHouseWriterRegistration implements AutoCloseable {
             throw new OwnershipException("ClickHouse writer registration belongs to a different storage identity");
         }
         if (!writerId.equals(registration.writerId)) {
-            throw new OwnershipException("ClickHouse dataset is registered to a different AnnaProtect installation");
+            throw new OwnershipException("ClickHouse dataset is registered to a different NekoProtect installation");
         }
     }
 
@@ -145,10 +145,10 @@ final class ClickHouseWriterRegistration implements AutoCloseable {
                 writerLock = writerChannel.tryLock();
             }
             catch (OverlappingFileLockException exception) {
-                throw new SQLException("This AnnaProtect installation already has an active ClickHouse writer", exception);
+                throw new SQLException("This NekoProtect installation already has an active ClickHouse writer", exception);
             }
             if (writerLock == null) {
-                throw new SQLException("This AnnaProtect installation already has an active ClickHouse writer");
+                throw new SQLException("This NekoProtect installation already has an active ClickHouse writer");
             }
             writerId = readOrCreateWriterId();
         }
@@ -214,7 +214,7 @@ final class ClickHouseWriterRegistration implements AutoCloseable {
 
     private void requireOwned() throws SQLException {
         if (!owned || writerLock == null || !writerLock.isValid()) {
-            throw new OwnershipException("ClickHouse writer registration is not owned by this AnnaProtect installation");
+            throw new OwnershipException("ClickHouse writer registration is not owned by this NekoProtect installation");
         }
     }
 

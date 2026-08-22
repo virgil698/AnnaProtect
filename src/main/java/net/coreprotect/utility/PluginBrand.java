@@ -10,18 +10,18 @@ import java.util.List;
  */
 public final class PluginBrand {
 
-    public static final String NAME = "AnnaProtect";
+    public static final String NAME = "NekoProtect";
     private static final String GRADIENT = "<gradient:#38BDF8:#8B5CF6>";
     private static final String GRADIENT_END = "</gradient>";
     private static final String DIVIDER = "--------------------------------------------------";
-    private static final String UPSTREAM_NAME_TOKEN = "\u0000annaprotect-upstream-name\u0000";
+    private static final String UPSTREAM_NAME_TOKEN = "\u0000nekoprotect-upstream-name\u0000";
 
     private PluginBrand() {
         throw new IllegalStateException("Utility class");
     }
 
     public static String replaceDisplayName(String text) {
-        return text == null ? null : text.replace("CoreProtect", NAME).replace(UPSTREAM_NAME_TOKEN, "CoreProtect");
+        return text == null ? null : text.replace("CoreProtect", NAME).replace("AnnaProtect", NAME).replace(UPSTREAM_NAME_TOKEN, "CoreProtect");
     }
 
     public static String upstreamName() {
@@ -55,7 +55,7 @@ public final class PluginBrand {
     }
 
     private static String title(String version) {
-        return GRADIENT + "<bold>AnnaProtect</bold>" + GRADIENT_END + " <gray>v" + version + "</gray>";
+        return GRADIENT + "<bold>" + NAME + "</bold>" + GRADIENT_END + " <gray>v" + version + "</gray>";
     }
 
     private static String detail(String label, String value) {

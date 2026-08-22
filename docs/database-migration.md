@@ -1,6 +1,6 @@
 # Database Migration
 
-AnnaProtect includes an in-place migration from its active SQLite database to a new embedded DuckDB database while retaining source history. Changing `database-type` by itself does not migrate any data.
+NekoProtect includes an in-place migration from its active SQLite database to a new embedded DuckDB database while retaining source history. Changing `database-type` by itself does not migrate any data.
 
 > **Note:** The built-in migration supports only SQLite to DuckDB. Other backend combinations remain available through the optional Patreon migration extension.
 
@@ -14,7 +14,7 @@ The built-in migration moves the active SQLite database to DuckDB. The active ba
 | --- | --- | --- |
 | `/co migrate-db` | `duckdb` | Migrate the active SQLite database to DuckDB |
 
-The command must be run from the server console. The active database must be SQLite, and `plugins/AnnaProtect/database.duckdb` must not exist.
+The command must be run from the server console. The active database must be SQLite, and `plugins/NekoProtect/database.duckdb` must not exist.
 
 For example:
 
@@ -34,33 +34,33 @@ Prepare the target as follows:
 
 | Target | Preparation |
 | --- | --- |
-| SQLite | The active `plugins/AnnaProtect/database.db` remains unchanged throughout the migration. |
-| DuckDB | `plugins/AnnaProtect/database.duckdb` must be a new database file. The migration writes a sibling `.migrating` file and publishes the final file only after verification succeeds. |
+| SQLite | The active `plugins/NekoProtect/database.db` remains unchanged throughout the migration. |
+| DuckDB | `plugins/NekoProtect/database.duckdb` must be a new database file. The migration writes a sibling `.migrating` file and publishes the final file only after verification succeeds. |
 
 Embedded SQLite and DuckDB use the fixed `co_` table prefix.
 
 ## During Migration
 
-AnnaProtect pauses database persistence, waits for active database work to finish, and copies data in bounded batches. The console reports each non-empty table after its rows have been copied and verified, then rebuilds the DuckDB spatial index before activation.
+NekoProtect pauses database persistence, waits for active database work to finish, and copies data in bounded batches. The console reports each non-empty table after its rows have been copied and verified, then rebuilds the DuckDB spatial index before activation.
 
 New events logged while migration is running remain in the in-memory consumer queue. After successful activation, they are written to the target; if migration fails and the source is restored, persistence resumes there instead. Queued events are not stored for recovery after a process restart, and database-backed commands may report that the database is busy. Large migrations can take hours and use significant CPU, memory, disk, and network bandwidth, so keep server activity low and do not stop or restart the server until the command reports success or failure.
 
-Do not run `/co reload`, start a purge or rollback, or otherwise change database configuration while migration is running. AnnaProtect rejects these conflicting operations, but they should not be used as part of the migration procedure.
+Do not run `/co reload`, start a purge or rollback, or otherwise change database configuration while migration is running. NekoProtect rejects these conflicting operations, but they should not be used as part of the migration procedure.
 
 ## Data Integrity
 
-The migration copies all logical AnnaProtect history and reference data, including rollback state and entity tracking. It preserves copied row IDs.
+The migration copies all logical NekoProtect history and reference data, including rollback state and entity tracking. It preserves copied row IDs.
 
-AnnaProtect compares every copied data row before activation, initializes DuckDB row-ID sequences after the largest source ID, and rebuilds its spatial index. Database-lock metadata is initialized separately.
+NekoProtect compares every copied data row before activation, initializes DuckDB row-ID sequences after the largest source ID, and rebuilds its spatial index. Database-lock metadata is initialized separately.
 
 Source history rows are not deleted, replaced, or modified.
 
 ## After a Successful Migration
 
-1. AnnaProtect atomically changes `database-type` in `config.yml` to `duckdb` before queued writes resume. If the legacy `use-mysql` option exists, it is updated to `false` at the same time. Comments and unrelated settings are preserved.
+1. NekoProtect atomically changes `database-type` in `config.yml` to `duckdb` before queued writes resume. If the legacy `use-mysql` option exists, it is updated to `false` at the same time. Comments and unrelated settings are preserved.
 2. The running server immediately begins persisting queued and new events to the target. Keep the server in maintenance mode until the restart check below succeeds.
 3. Review the completion message and server log, then test `/co status` and a representative lookup.
-4. Restart once and verify that AnnaProtect reconnects to the same target and can still read old and new records. No manual database selector edit is required.
+4. Restart once and verify that NekoProtect reconnects to the same target and can still read old and new records. No manual database selector edit is required.
 5. Resume normal activity and test a newly logged change.
 6. Keep the source backup until the migrated database has been verified. Archive or remove it only when you are satisfied that the migration is complete.
 
@@ -90,8 +90,8 @@ If target activation or the atomic `config.yml` update fails after verification,
 
 ### Automatic Configuration Update Fails
 
-Check that `plugins/AnnaProtect/config.yml` is a regular, writable file on a filesystem that supports atomic replacement. AnnaProtect reports the migration as failed and restores the source before persistence resumes. The verified target still contains the copied data, so clean only that failed target before retrying; do not manually select it or delete the source.
+Check that `plugins/NekoProtect/config.yml` is a regular, writable file on a filesystem that supports atomic replacement. NekoProtect reports the migration as failed and restores the source before persistence resumes. The verified target still contains the copied data, so clean only that failed target before retrying; do not manually select it or delete the source.
 
 ## Getting Help
 
-If a migration fails, keep both databases intact and review the complete error and surrounding server log. When asking for help, include your AnnaProtect version, the complete migration error, and the relevant log excerpt.
+If a migration fails, keep both databases intact and review the complete error and surrounding server log. When asking for help, include your NekoProtect version, the complete migration error, and the relevant log excerpt.

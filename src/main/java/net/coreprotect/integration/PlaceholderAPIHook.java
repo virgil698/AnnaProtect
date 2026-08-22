@@ -28,7 +28,7 @@ public final class PlaceholderAPIHook {
     private static final long CACHE_TTL_MILLIS = 1_500L;
     private static final ConcurrentHashMap<CacheKey, CacheEntry> cache = new ConcurrentHashMap<>();
     private static final java.util.Set<CacheKey> pending = ConcurrentHashMap.newKeySet();
-    private static final List<AnnaProtectExpansion> expansions = new ArrayList<>();
+    private static final List<NekoProtectExpansion> expansions = new ArrayList<>();
 
     private PlaceholderAPIHook() {
         throw new IllegalStateException("Utility class");
@@ -38,13 +38,14 @@ public final class PlaceholderAPIHook {
         if (!expansions.isEmpty() || plugin.getServer().getPluginManager().getPlugin("PlaceholderAPI") == null) {
             return;
         }
+        register(plugin, "nekoprotect");
+        // Keep pre-rename configurations working without exposing legacy names in output.
         register(plugin, "annaprotect");
-        // Keep pre-rename configurations working without exposing CoreProtect as a display name.
         register(plugin, "coreprotect");
     }
 
     public static synchronized void unregister() {
-        for (AnnaProtectExpansion expansion : expansions) {
+        for (NekoProtectExpansion expansion : expansions) {
             try {
                 expansion.unregister();
             }
@@ -58,7 +59,7 @@ public final class PlaceholderAPIHook {
     }
 
     private static void register(CoreProtect plugin, String identifier) {
-        AnnaProtectExpansion expansion = new AnnaProtectExpansion(plugin, identifier);
+        NekoProtectExpansion expansion = new NekoProtectExpansion(plugin, identifier);
         if (expansion.register()) {
             expansions.add(expansion);
         }
@@ -141,11 +142,11 @@ public final class PlaceholderAPIHook {
         return parameter.equals("lastmodified_break") || parameter.equals("lastmodified_exists") ? "no" : "";
     }
 
-    private static final class AnnaProtectExpansion extends PlaceholderExpansion {
+    private static final class NekoProtectExpansion extends PlaceholderExpansion {
         private final CoreProtect plugin;
         private final String identifier;
 
-        private AnnaProtectExpansion(CoreProtect plugin, String identifier) {
+        private NekoProtectExpansion(CoreProtect plugin, String identifier) {
             this.plugin = plugin;
             this.identifier = identifier;
         }
@@ -157,7 +158,7 @@ public final class PlaceholderAPIHook {
 
         @Override
         public String getAuthor() {
-            return "AnnaProtect";
+            return "NekoProtect";
         }
 
         @Override

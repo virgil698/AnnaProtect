@@ -1,8 +1,8 @@
-# AnnaProtect
+# NekoProtect
 
-AnnaProtect 是基于 CoreProtect 的服务器日志、查询与回滚分支。本分支保持 `net.coreprotect` 包名、原有数据库表前缀、`/co`、`/core` 与 `/coreprotect` 命令，便于从既有 CoreProtect 数据和权限体系迁移；所有插件展示名称、默认输出和配置说明使用 **AnnaProtect**。
+NekoProtect 是基于 CoreProtect 的服务器日志、查询与回滚分支。本分支保持 `net.coreprotect` 包名、原有数据库表前缀、`/co`、`/core` 与 `/coreprotect` 命令，便于从既有 CoreProtect 数据和权限体系迁移；所有插件展示名称、默认输出和配置说明使用 **NekoProtect**。
 
-> 本文档记录 AnnaProtect 分支的改动。上游功能说明、API 文档和完整命令语法仍可参阅 [README.md](README.md) 与 CoreProtect 官方文档。
+> 本文档记录 NekoProtect 分支的改动。上游功能说明、API 文档和完整命令语法仍可参阅 [README.md](README.md) 与 CoreProtect 官方文档。
 
 ## 运行环境
 
@@ -15,10 +15,12 @@ AnnaProtect 是基于 CoreProtect 的服务器日志、查询与回滚分支。�
 
 ## 安装与升级
 
-1. 构建或取得 AnnaProtect JAR，并放入服务器 `plugins` 目录。
-2. 首次启动会生成 `plugins/AnnaProtect/config.yml`。
+1. 构建或取得 NekoProtect JAR，并放入服务器 `plugins` 目录。
+2. 首次启动会生成 `plugins/NekoProtect/config.yml`。
 3. 默认数据库为 DuckDB，数据库文件位于插件数据目录。已有 SQLite 数据库可使用本分支提供的 SQLite 到 DuckDB 迁移流程；迁移前务必完整备份插件数据目录。
 4. 修改数据库类型、连接地址或并发查询配置后，重启服务器再生效。
+
+从旧 AnnaProtect 版本直接升级时，若新目录尚未包含数据，插件会继续使用已有的 `plugins/AnnaProtect` 数据目录，无需手动移动数据库。
 
 `database-type` 支持 `duckdb`、`sqlite`、`mysql` 和 `clickhouse`。默认值为 `duckdb`。
 
@@ -32,11 +34,11 @@ co migrate-db duckdb
 
 迁移要求 `database-lock: true`。流程会暂停持久化、等待活动数据库连接结束、对 SQLite 执行完整性检查，然后写入 `database.duckdb.migrating` 临时文件。每张表复制后都会校验行数，重建 DuckDB 空间索引，最后才原子切换配置到 DuckDB。目标 DuckDB 文件已存在时不会覆盖；切换失败时会尝试恢复 SQLite 配置，恢复也失败则停止持久化以防止继续写入不确定状态。
 
-## AnnaProtect 分支改动
+## NekoProtect 分支改动
 
 ### Issue 对照
 
-| 上游 Issue | AnnaProtect 处理结果 |
+| 上游 Issue | NekoProtect 处理结果 |
 | --- | --- |
 | [#537](https://github.com/PlayPro/CoreProtect/issues/537) | 记录玩家丢出物自然消失。 |
 | [#461](https://github.com/PlayPro/CoreProtect/issues/461) | 支持依据记录 ID 精确回滚或恢复单条记录。 |
@@ -66,7 +68,7 @@ co migrate-db duckdb
 
 ### 品牌、消息与本地化
 
-- 插件展示名称由 CoreProtect 改为 AnnaProtect，不改 Java 包名和数据库兼容标识。
+- 插件展示名称由 CoreProtect 改为 NekoProtect，不改 Java 包名和数据库兼容标识。
 - 聊天、配置与语言输出支持 MiniMessage 颜色和常用装饰标签，同时兼容传统 `&` 颜色代码。
 - MiniMessage 兼容层支持命名颜色、十六进制颜色、`<color:...>`、常用文字装饰、重置、换行、渐变和彩虹标签；未知标签原样保留，反斜杠可转义字面标签。
 - 启用与关闭日志改为 CMI 风格的固定宽度状态块：分隔线、插件名和字段名使用蓝紫渐变，项目、数据存储、作者及状态说明使用灰色；不再输出旧 Discord 推广文案。
@@ -87,7 +89,7 @@ co migrate-db duckdb
 
 - DuckDB 为默认数据库，保留 SQLite、MySQL 和 ClickHouse 选项。
 - ClickHouse 使用独立的列式存储实现：启动时校验数据库能力，创建并验证带 `table-prefix` 的表和视图；写入批次带有稳定存储身份、单调递增记录 ID 和高水位状态，重启后会协调未完成批次。
-- ClickHouse 要求 25.6+ 服务端和支持持久 UUID 的数据库引擎（自建环境通常使用 `Atomic`）。单个数据库和表前缀只允许一个活动 AnnaProtect 写入端；必须保留插件目录下的 `.clickhouse-writer`，不支持复制该文件、多个活动写入端或 Replicated/Distributed 表。
+- ClickHouse 要求 25.6+ 服务端和支持持久 UUID 的数据库引擎（自建环境通常使用 `Atomic`）。单个数据库和表前缀只允许一个活动 NekoProtect 写入端；必须保留插件目录下的 `.clickhouse-writer`，不支持复制该文件、多个活动写入端或 Replicated/Distributed 表。
 - ClickHouse 按时间清理时会删除完整覆盖的月分区；部分覆盖或带筛选条件时执行精确 mutation。手动 `#optimize` 会额外执行昂贵的 `OPTIMIZE TABLE ... FINAL`，通常不需要。
 - DuckDB 使用独立根连接、事务边界处理和空间分段索引，按区块与坐标缩小大范围查询的扫描行数。
 - DuckDB 在运行期间会周期性 checkpoint；停服时批量提交已加载实体的位置快照，避免为每个实体单独提交事务并把全部刷盘工作堆到关服阶段。
@@ -161,7 +163,7 @@ coreprotect.restore.time.<秒数>
 coreprotect.restore.global
 ```
 
-  `annaprotect.` 前缀也可用于上述细粒度节点。未授予任何数值限制节点时，行为与原有 CoreProtect 权限一致；授予了数值节点后，`#global` 还需要对应的 `.global` 权限。
+  `nekoprotect.` 前缀也可用于上述细粒度节点，旧 `annaprotect.` 前缀作为兼容别名继续可用。未授予任何数值限制节点时，行为与原有 CoreProtect 权限一致；授予了数值节点后，`#global` 还需要对应的 `.global` 权限。
 
 - 基于 DuckDB 的方块、容器、交互和实体查询复用空间索引与游标分页；非 DuckDB 后端继续使用已有索引与查询逻辑。
 - 回滚批处理会依据 tick 时长调整处理预算并让出 tick；实体回滚保留生成记录和当前位置关联，降低大量实体恢复对单 tick 的压力。
@@ -207,26 +209,26 @@ api.logRemoval(user, blockState, "itemsadder.furniture", jsonPayload);
 
 ### Networking API
 
-AnnaProtect 保留并实现 Networking protocol 1，供客户端模组通过 Bukkit Plugin Messaging 接收查询结果。客户端先在 `coreprotect:handshake` 发送模组版本、模组 ID 和协议号；协议匹配且玩家拥有 `coreprotect.networking` 后，服务端返回注册确认，并允许通过 `coreprotect:data` 接收四类数据包：普通方块/容器/物品数据、信息/登录数据、聊天或告示牌消息、用户名变更。数据包包含时间、玩家、目标、数量、坐标、世界，以及回滚状态、容器标记等字段。
+NekoProtect 保留并实现 Networking protocol 1，供客户端模组通过 Bukkit Plugin Messaging 接收查询结果。客户端先在 `coreprotect:handshake` 发送模组版本、模组 ID 和协议号；协议匹配且玩家拥有 `coreprotect.networking` 后，服务端返回注册确认，并允许通过 `coreprotect:data` 接收四类数据包：普通方块/容器/物品数据、信息/登录数据、聊天或告示牌消息、用户名变更。数据包包含时间、玩家、目标、数量、坐标、世界，以及回滚状态、容器标记等字段。
 
 只有完成握手且拥有权限的玩家会收到数据；玩家退出时会移除注册状态。开启 `network-debug: true` 后，拥有权限的玩家可使用 `/co network-debug [2|3|4]` 发送测试包并在控制台查看协议字段，协议版本不匹配时不会建立连接。
 
 ### PlaceholderAPI
 
-安装 PlaceholderAPI 后，AnnaProtect 会以软依赖方式注册内部扩展。PAPI 未安装时插件仍可正常运行。
+安装 PlaceholderAPI 后，NekoProtect 会以软依赖方式注册内部扩展。PAPI 未安装时插件仍可正常运行。
 
 占位符以玩家当前准星 5 格内方块的最近一条记录为准，首次读取异步加载并返回空值，随后 1.5 秒内复用缓存，不会在主线程执行数据库查询。
 
 | 占位符 | 说明 |
 | --- | --- |
-| `%annaprotect_lastmodified%` | 最近修改者名称 |
-| `%annaprotect_lastmodified_user%` | 最近修改者名称 |
-| `%annaprotect_lastmodified_break%` | 最近操作是否为破坏，`yes` 或 `no` |
-| `%annaprotect_lastmodified_action%` | `break`、`place` 或 `interaction` |
-| `%annaprotect_lastmodified_time%` | 最近记录的 Unix 时间戳 |
-| `%annaprotect_lastmodified_exists%` | 是否找到记录，`yes` 或 `no` |
+| `%nekoprotect_lastmodified%` | 最近修改者名称 |
+| `%nekoprotect_lastmodified_user%` | 最近修改者名称 |
+| `%nekoprotect_lastmodified_break%` | 最近操作是否为破坏，`yes` 或 `no` |
+| `%nekoprotect_lastmodified_action%` | `break`、`place` 或 `interaction` |
+| `%nekoprotect_lastmodified_time%` | 最近记录的 Unix 时间戳 |
+| `%nekoprotect_lastmodified_exists%` | 是否找到记录，`yes` 或 `no` |
 
-旧 `%coreprotect_lastmodified...%` 前缀作为兼容别名继续可用。构建时 PlaceholderAPI 以 `provided` 依赖引入，不会被打包进 AnnaProtect。
+旧 `%annaprotect_lastmodified...%` 与 `%coreprotect_lastmodified...%` 前缀作为兼容别名继续可用。构建时 PlaceholderAPI 以 `provided` 依赖引入，不会被打包进 NekoProtect。
 
 ### 日志覆盖补充
 
@@ -242,7 +244,7 @@ item-despawns: true
 
 ## 构建
 
-项目使用 Maven，产物名为 `AnnaProtect`。当前依赖的 Paper 26.2 API 由 Java 25 编译，因此本地构建需使用 JDK 25；源码仍保持 `--release 11`。安装 Maven 后执行：
+项目使用 Maven，产物名为 `NekoProtect`。当前依赖的 Paper 26.2 API 由 Java 25 编译，因此本地构建需使用 JDK 25；源码仍保持 `--release 11`。安装 Maven 后执行：
 
 ```powershell
 mvn package
@@ -253,10 +255,10 @@ mvn package
 ## 兼容性说明
 
 - 数据库表和包名仍使用 `coreprotect`，这是刻意保留的兼容边界。
-- `coreprotect.*` 保持为主要权限前缀；仅新增的细粒度限制同时接受 `annaprotect.*`。
-- 配置中原有的 `CoreProtect` 文案会在输出阶段替换为 AnnaProtect。
-- 升级、转换数据库、执行全局回滚或执行 `record:<id>` 回滚前，请先备份 `plugins/AnnaProtect` 数据目录。
+- `coreprotect.*` 保持为主要权限前缀；仅新增的细粒度限制同时接受 `nekoprotect.*`，并兼容旧 `annaprotect.*`。
+- 配置中原有的 `CoreProtect` 文案会在输出阶段替换为 NekoProtect。
+- 升级、转换数据库、执行全局回滚或执行 `record:<id>` 回滚前，请先备份 `plugins/NekoProtect` 数据目录。
 
 ## 上游与许可
 
-AnnaProtect 基于 CoreProtect 源码维护，遵循仓库中的 [LICENSE](LICENSE)。上游项目链接、完整命令参考和 API 资料见 [README.md](README.md)。
+NekoProtect 基于 CoreProtect 源码维护，遵循仓库中的 [LICENSE](LICENSE)。上游项目链接、完整命令参考和 API 资料见 [README.md](README.md)。

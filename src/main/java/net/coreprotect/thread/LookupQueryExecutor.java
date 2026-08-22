@@ -130,7 +130,7 @@ public final class LookupQueryExecutor {
     private static final class LookupThreadFactory implements ThreadFactory {
         @Override
         public Thread newThread(Runnable task) {
-            Thread thread = new Thread(task, "AnnaProtect Lookup " + THREAD_COUNTER.incrementAndGet());
+            Thread thread = new Thread(task, "NekoProtect Lookup " + THREAD_COUNTER.incrementAndGet());
             thread.setDaemon(true);
             return thread;
         }

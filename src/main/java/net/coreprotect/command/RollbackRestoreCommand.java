@@ -630,7 +630,7 @@ public class RollbackRestoreCommand {
                 Consumer.releaseRollback(player.getName());
                 ConfigHandler.lookupThrottle.put(player.getName(), new Object[] { false, System.currentTimeMillis() });
             }
-        }, "AnnaProtect Record Rollback");
+        }, "NekoProtect Record Rollback");
         try {
             worker.start();
         }

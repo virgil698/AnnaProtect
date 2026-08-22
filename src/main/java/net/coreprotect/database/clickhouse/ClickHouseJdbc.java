@@ -21,7 +21,7 @@ public final class ClickHouseJdbc implements AutoCloseable {
         Objects.requireNonNull(config, "config");
         HikariConfig pool = new HikariConfig();
         pool.setDataSource(new HikariClickHouseDataSource(config));
-        pool.setPoolName("AnnaProtect-ClickHouse");
+        pool.setPoolName("NekoProtect-ClickHouse");
         pool.setMinimumIdle(0);
         pool.setMaximumPoolSize(10);
         pool.setConnectionTimeout(10_000L);

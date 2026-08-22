@@ -28,7 +28,7 @@ public class Config extends Language {
     private static final Map<String, String[]> HEADERS = new HashMap<>();
     private static final Map<String, String> DEFAULT_VALUES = new LinkedHashMap<>();
     private static final Map<String, Config> CONFIG_BY_WORLD_NAME = new HashMap<>();
-    private static final String DEFAULT_FILE_HEADER = "# AnnaProtect Config";
+    private static final String DEFAULT_FILE_HEADER = "# NekoProtect Config";
     public static final String LINE_SEPARATOR = "\n";
 
     private static final Config GLOBAL = new Config();
@@ -196,10 +196,10 @@ public class Config extends Language {
         DEFAULT_VALUES.put("username-changes", "true");
         DEFAULT_VALUES.put("worldedit", "true");
 
-        HEADERS.put("donation-key", new String[] { "# AnnaProtect is donationware. Obtain a donation key from coreprotect.net/donate/" });
-        HEADERS.put("database-type", new String[] { "# Database engine used by AnnaProtect. Valid values are duckdb, clickhouse, sqlite, and mysql.", "# Run /co reload or restart the server after changing the database engine or connection target." });
+        HEADERS.put("donation-key", new String[] { "# NekoProtect is donationware. Obtain a donation key from coreprotect.net/donate/" });
+        HEADERS.put("database-type", new String[] { "# Database engine used by NekoProtect. Valid values are duckdb, clickhouse, sqlite, and mysql.", "# Run /co reload or restart the server after changing the database engine or connection target." });
         HEADERS.put("mysql-host", new String[] { "# Connection settings for MySQL." });
-        HEADERS.put("clickhouse-host", new String[] { "# Connection settings for ClickHouse 25.6 or newer.", "# The configured database must already exist; AnnaProtect creates its prefixed tables and views.", "# ClickHouse currently supports one AnnaProtect installation per database and table prefix.", "# Preserve .clickhouse-writer with this installation and do not copy it to another active server." });
+        HEADERS.put("clickhouse-host", new String[] { "# Connection settings for ClickHouse 25.6 or newer.", "# The configured database must already exist; NekoProtect creates its prefixed tables and views.", "# ClickHouse currently supports one NekoProtect installation per database and table prefix.", "# Preserve .clickhouse-writer with this installation and do not copy it to another active server." });
         HEADERS.put("duckdb-memory-limit", new String[] { "# Resource limits for the embedded DuckDB database.", "# The memory limit controls DuckDB's buffer manager; the temporary limit caps spill data and is not preallocated." });
         HEADERS.put("lookup-max-threads", new String[] { "# Maximum number of concurrent database lookup queries. A small fixed limit prevents lookup bursts from competing with logging.", "# Restart the server after changing this setting." });
         HEADERS.put("lookup-queue-size", new String[] { "# Maximum number of waiting lookup queries. New lookups are rejected with a database busy message when this queue is full.", "# Restart the server after changing this setting." });
@@ -208,9 +208,9 @@ public class Config extends Language {
         HEADERS.put("auto-purge-time", new String[] { "# Local server time for the daily automatic purge check (24-hour HH:mm)." });
         HEADERS.put("auto-purge-batch-size", new String[] { "# Maximum rows removed by each automatic purge statement." });
         HEADERS.put("auto-purge-batch-delay", new String[] { "# Milliseconds to wait between automatic purge batches." });
-        HEADERS.put("check-updates", new String[] { "# If enabled, AnnaProtect will check for updates when your server starts up.", "# If an update is available, you'll be notified via your server console.", });
+        HEADERS.put("check-updates", new String[] { "# If enabled, NekoProtect will check for updates when your server starts up.", "# If an update is available, you'll be notified via your server console.", });
         HEADERS.put("error-reporting", new String[] { "# Automatically sends errors to the plugin author." });
-        HEADERS.put("api-enabled", new String[] { "# If enabled, other plugins will be able to utilize the AnnaProtect API.", });
+        HEADERS.put("api-enabled", new String[] { "# If enabled, other plugins will be able to utilize the NekoProtect API.", });
         HEADERS.put("verbose", new String[] { "# If enabled, extra data is displayed during rollbacks and restores.", "# Can be manually triggered by adding \"#verbose\" to your rollback command." });
         HEADERS.put("default-radius", new String[] { "# If no radius is specified in a rollback or restore, this value will be", "# used as the radius. Set to \"0\" to disable automatically adding a radius." });
         HEADERS.put("max-radius", new String[] { "# The maximum radius that can be used in a command. Set to \"0\" to disable.", "# To run a rollback or restore without a radius, you can use \"r:#global\"." });

@@ -1,6 +1,6 @@
 # Automatic Purging
 
-Automatic purging removes old AnnaProtect data on a daily schedule, helping keep database growth under control without requiring manual `/co purge` runs.
+Automatic purging removes old NekoProtect data on a daily schedule, helping keep database growth under control without requiring manual `/co purge` runs.
 
 > **Note:** Automatic purging is not enabled by default.
 
@@ -12,9 +12,9 @@ To enable automatic purging, set `auto-purge` in `config.yml` to the amount of d
 auto-purge: 180d
 ```
 
-This example keeps the most recent 180 days of AnnaProtect data and automatically removes older data.
+This example keeps the most recent 180 days of NekoProtect data and automatically removes older data.
 
-Supported values use the same style as AnnaProtect command times, such as `7d`, `12w`, `6mo`, or compound values such as `1mo2w`. The minimum automatic purge value is `1d`. Set `auto-purge: false` to disable automatic purging.
+Supported values use the same style as NekoProtect command times, such as `7d`, `12w`, `6mo`, or compound values such as `1mo2w`. The minimum automatic purge value is `1d`. Set `auto-purge: false` to disable automatic purging.
 
 The generated configuration also includes batch controls:
 
@@ -35,7 +35,7 @@ Use 24-hour `HH:mm` server time.
 
 After changing `auto-purge` or `auto-purge-time`, use `/co reload` or restart the server. Changes apply to the next scheduled run.
 
-When automatic purging is enabled, AnnaProtect logs when cleanup starts and how many rows were removed when it completes.
+When automatic purging is enabled, NekoProtect logs when cleanup starts and how many rows were removed when it completes.
 
 ## How It Works
 

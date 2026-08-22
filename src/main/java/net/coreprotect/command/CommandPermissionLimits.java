@@ -11,7 +11,7 @@ import org.bukkit.permissions.PermissionAttachmentInfo;
  */
 final class CommandPermissionLimits {
 
-    private static final String[] ROOTS = { "coreprotect.", "annaprotect." };
+    private static final String[] ROOTS = { "coreprotect.", "nekoprotect.", "annaprotect." };
 
     private CommandPermissionLimits() {
         throw new IllegalStateException("Utility class");

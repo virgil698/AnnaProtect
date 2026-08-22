@@ -8,7 +8,7 @@
 
 # CoreProtect
 
-> AnnaProtect branch: [中文说明与分支改动](README_zh_CN.md)
+> NekoProtect branch: [中文说明与分支改动](README_zh_CN.md)
 
 CoreProtect is a fast, efficient data logging and anti-griefing tool. Inspect, lookup, rollback, and restore any amount of damage without impacting your server performance.
 

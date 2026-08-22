@@ -155,7 +155,7 @@ public class NetworkHandler extends Language implements Runnable {
                                 Optional<String> languageHeader = stream.findFirst();
                                 if (languageHeader.isPresent()) {
                                     String headerString = languageHeader.get();
-                                    if (headerString.startsWith("# CoreProtect") || headerString.startsWith("# AnnaProtect")) { // verify that valid cache file
+                                    if (headerString.startsWith("# CoreProtect") || headerString.startsWith("# AnnaProtect") || headerString.startsWith("# NekoProtect")) { // verify that valid cache file
                                         String[] split = headerString.split(" ");
                                         if (split.length == 6 && split[2].length() > 2 && split[5].length() > 2) {
                                             String cacheVersion = split[2].substring(1);
@@ -240,7 +240,7 @@ public class NetworkHandler extends Language implements Runnable {
                                         File file = new File(ConfigHandler.getDataFolder(), ConfigFile.LANGUAGE_CACHE);
                                         try (final FileOutputStream fout = new FileOutputStream(file, false)) {
                                             OutputStreamWriter out = new OutputStreamWriter(new BufferedOutputStream(fout), StandardCharsets.UTF_8);
-                                            out.append("# AnnaProtect v" + pluginVersion + " Language Cache (" + languageCode + ")");
+                                            out.append("# NekoProtect v" + pluginVersion + " Language Cache (" + languageCode + ")");
                                             out.append(Config.LINE_SEPARATOR);
 
                                             for (final Entry<Phrase, String> entry : translatedPhrases.entrySet()) {

@@ -141,7 +141,7 @@ Migrate the active SQLite history to a new embedded DuckDB database. This is a c
 | --- | --- |
 | /co migrate-db | `duckdb` |
 
-The active `database-type` must be `sqlite`; `plugins/AnnaProtect/database.duckdb` must be a new file, and `database-lock` must remain enabled. After a successful migration, AnnaProtect automatically updates `database-type` in `config.yml` before queued writes resume.
+The active `database-type` must be `sqlite`; `plugins/NekoProtect/database.duckdb` must be a new file, and `database-lock` must remain enabled. After a successful migration, NekoProtect automatically updates `database-type` in `config.yml` before queued writes resume.
 
 > **Note:** The built-in migration supports SQLite to DuckDB only. Other backend combinations require the optional migration extension.
 

@@ -15,7 +15,7 @@ New installations use embedded DuckDB by default. Upgrading an existing SQLite o
 
 The server downloads the DuckDB JDBC driver automatically as a plugin library, while the ClickHouse JDBC driver is packaged inside CoreProtect; neither requires manual driver installation. DuckDB includes its database engine, while ClickHouse requires a separate server.
 
-Changing `database-type` selects a separate dataset; it does not copy existing data. AnnaProtect can migrate an active SQLite database to a new DuckDB file through `/co migrate-db duckdb`, with `database-lock` enabled. See the [database migration guide](/database-migration/) for preparation and switchover instructions.
+Changing `database-type` selects a separate dataset; it does not copy existing data. NekoProtect can migrate an active SQLite database to a new DuckDB file through `/co migrate-db duckdb`, with `database-lock` enabled. See the [database migration guide](/database-migration/) for preparation and switchover instructions.
 
 ### DuckDB
 

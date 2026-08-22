@@ -1,4 +1,4 @@
-name: AnnaProtect
+name: NekoProtect
 main: net.coreprotect.CoreProtect
 version: ${project.version}
 branch: ${project.branch}
@@ -15,21 +15,21 @@ commands:
   co:
     description: Utilize the plugin
     permission: coreprotect.co
-    permission-message: §3AnnaProtect §f- You do not have permission to do that.
+    permission-message: §3NekoProtect §f- You do not have permission to do that.
     usage: /<command> <params>
   core:
     description: Utilize the plugin
     permission: coreprotect.core
-    permission-message: §3AnnaProtect §f- You do not have permission to do that.
+    permission-message: §3NekoProtect §f- You do not have permission to do that.
     usage: /<command> <params>
   coreprotect:
     description: Utilize the plugin
     permission: coreprotect.coreprotect
-    permission-message: §3AnnaProtect §f- You do not have permission to do that.
+    permission-message: §3NekoProtect §f- You do not have permission to do that.
     usage: /<command> <params>
 permissions:
     coreprotect.*:
-        description: Gives access to all AnnaProtect actions and commands
+        description: Gives access to all NekoProtect actions and commands
         default: op
         children: 
             coreprotect.rollback: true
@@ -65,13 +65,13 @@ permissions:
         description: Allows global lookup when detailed lookup limits are configured
         default: op
     coreprotect.co:
-        description: Has permission to access the AnnaProtect /co command
+        description: Has permission to access the NekoProtect /co command
         default: true
     coreprotect.core:
-        description: Has permission to access the AnnaProtect /core command
+        description: Has permission to access the NekoProtect /core command
         default: false
     coreprotect.coreprotect:
-        description: Has permission to access the AnnaProtect /coreprotect command
+        description: Has permission to access the NekoProtect /coreprotect command
         default: false
     coreprotect.lookup:
         description: Has permission to use the lookup command

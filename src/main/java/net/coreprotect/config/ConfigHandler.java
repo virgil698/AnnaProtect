@@ -421,7 +421,7 @@ public class ConfigHandler extends Queue {
             }
             if (!migrationActivation && Database.hasIncompleteMigrationMarker()) {
                 throw new IllegalStateException(
-                        "Database contains an incomplete AnnaProtect migration and cannot be activated");
+                        "Database contains an incomplete NekoProtect migration and cannot be activated");
             }
             ConfigHandler.databaseReachable = true;
         } catch (Exception exception) {
@@ -453,7 +453,7 @@ public class ConfigHandler extends Queue {
 
         if (ConfigHandler.databaseType.isEmbedded()) {
             try {
-                File tempFile = File.createTempFile("AnnaProtect_" + System.currentTimeMillis(), ".tmp");
+                File tempFile = File.createTempFile("NekoProtect_" + System.currentTimeMillis(), ".tmp");
                 tempFile.setExecutable(true);
 
                 boolean canExecute = false;

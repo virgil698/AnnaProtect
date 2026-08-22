@@ -595,7 +595,7 @@ final class ClickHouseEntitySpawnUpdates implements ConsumerEntitySpawnUpdates {
 
     private static int toTrackingRowId(long rowId) {
         if (rowId > Integer.MAX_VALUE) {
-            throw new IllegalStateException("ClickHouse entity spawn row ID exceeds AnnaProtect's signed integer compatibility range");
+            throw new IllegalStateException("ClickHouse entity spawn row ID exceeds NekoProtect's signed integer compatibility range");
         }
         return (int) rowId;
     }

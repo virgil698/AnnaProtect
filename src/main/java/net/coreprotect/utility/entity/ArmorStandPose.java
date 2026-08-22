@@ -10,7 +10,8 @@ import org.bukkit.util.EulerAngle;
 
 public final class ArmorStandPose {
 
-    private static final String TYPE_KEY = "annaprotect:armor_stand_pose";
+    private static final String TYPE_KEY = "nekoprotect:armor_stand_pose";
+    private static final String LEGACY_TYPE_KEY = "annaprotect:armor_stand_pose";
     private static final String ANGLES_KEY = "angles";
     private static final int FORMAT_VERSION = 1;
     private static final int POSE_COUNT = 6;
@@ -79,7 +80,7 @@ public final class ArmorStandPose {
             }
 
             Map<?, ?> snapshot = (Map<?, ?>) value;
-            Object version = snapshot.get(TYPE_KEY);
+            Object version = snapshot.containsKey(TYPE_KEY) ? snapshot.get(TYPE_KEY) : snapshot.get(LEGACY_TYPE_KEY);
             Object encodedAngles = snapshot.get(ANGLES_KEY);
             if (!(version instanceof Number) || ((Number) version).intValue() != FORMAT_VERSION || !(encodedAngles instanceof List<?>)) {
                 continue;
