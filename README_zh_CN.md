@@ -86,6 +86,9 @@ co migrate-db duckdb
 ### 数据库与性能
 
 - DuckDB 为默认数据库，保留 SQLite、MySQL 和 ClickHouse 选项。
+- ClickHouse 使用独立的列式存储实现：启动时校验数据库能力，创建并验证带 `table-prefix` 的表和视图；写入批次带有稳定存储身份、单调递增记录 ID 和高水位状态，重启后会协调未完成批次。
+- ClickHouse 要求 25.6+ 服务端和支持持久 UUID 的数据库引擎（自建环境通常使用 `Atomic`）。单个数据库和表前缀只允许一个活动 AnnaProtect 写入端；必须保留插件目录下的 `.clickhouse-writer`，不支持复制该文件、多个活动写入端或 Replicated/Distributed 表。
+- ClickHouse 按时间清理时会删除完整覆盖的月分区；部分覆盖或带筛选条件时执行精确 mutation。手动 `#optimize` 会额外执行昂贵的 `OPTIMIZE TABLE ... FINAL`，通常不需要。
 - DuckDB 使用独立根连接、事务边界处理和空间分段索引，按区块与坐标缩小大范围查询的扫描行数。
 - DuckDB 查询对区块数、实体键数、所需记录 ID 和过滤器探测量设有上限；超出可安全优化的范围时退化为普通表查询，避免生成失控 SQL。
 - DuckDB 的内存、线程数和临时目录容量可配置；初次安装且本机 DuckDB 原生库不可用时，会回退到 SQLite 并更新配置，避免空目录首次启动失败。
@@ -95,6 +98,7 @@ co migrate-db duckdb
 - 同一发送者的查询会进行节流；分页查询保留游标状态，降低 DuckDB 大结果集翻页时的重复扫描。
 - Folia 下异步查询完成后的玩家消息会切回玩家所在 region。
 - 物品元数据序列化会对不受支持的类型做定向清理和诊断，避免单条异常物品中断整个消费批次。
+- 自动清理可按天在后台执行，`auto-purge` 支持 `30d`、`12w`、`6mo` 等保留周期，`auto-purge-time` 支持服务器本地时间的 `HH:mm` 调度；默认关闭。清理、手动 purge、数据库迁移/转换和消费者暂停之间会互相协调，服务器停止后不会留下半完成的自动任务。
 
 配置文件中的查询并发参数：
 
@@ -195,6 +199,16 @@ api.logRemoval(user, blockState, "itemsadder.furniture", jsonPayload);
 集成 ID 只接受小写字母、数字、点、下划线和连字符，最长 64 字符；payload 使用 UTF-8，最大 8 KiB。数据写入现有方块 metadata 列，不保存任意 Java/Bukkit 对象。
 
 实际回滚或恢复完成宿主方块修改后会发送 `net.coreprotect.event.CustomBlockRollbackEvent`。监听方可通过 `getIntegrationId()`、`getPayload()`、`getLocation()`、`getOperation()` 和 `shouldBePresent()` 恢复自己的数据；事件可能在异步或 Folia region 线程触发，监听方不应假定它始终位于 Bukkit 主线程。
+
+### 日志前置事件 API
+
+`net.coreprotect.event.CoreProtectPreLogEvent` 在日志写入前触发并可取消。API v14 在保留旧版构造方法的同时提供动作上下文：`getAction()`、`getActionId()`、`getMaterial()`、`getEntityType()`、`getMessage()`，并允许插件通过 `setUser()` 和 `setLocation()` 修正归因。事件覆盖方块放置/破坏、玩家交互、实体击杀/生成、容器和物品事务、命令、告示牌及实体交互等动作；取消事件即可阻止对应记录写入。设置用户或位置时会拒绝空值，监听器仍应遵守 Bukkit/Folia 的线程边界。
+
+### Networking API
+
+AnnaProtect 保留并实现 Networking protocol 1，供客户端模组通过 Bukkit Plugin Messaging 接收查询结果。客户端先在 `coreprotect:handshake` 发送模组版本、模组 ID 和协议号；协议匹配且玩家拥有 `coreprotect.networking` 后，服务端返回注册确认，并允许通过 `coreprotect:data` 接收四类数据包：普通方块/容器/物品数据、信息/登录数据、聊天或告示牌消息、用户名变更。数据包包含时间、玩家、目标、数量、坐标、世界，以及回滚状态、容器标记等字段。
+
+只有完成握手且拥有权限的玩家会收到数据；玩家退出时会移除注册状态。开启 `network-debug: true` 后，拥有权限的玩家可使用 `/co network-debug [2|3|4]` 发送测试包并在控制台查看协议字段，协议版本不匹配时不会建立连接。
 
 ### PlaceholderAPI
 
