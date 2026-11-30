@@ -1,7 +1,5 @@
 package net.coreprotect.thread;
 
-import java.util.Collections;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -16,10 +14,10 @@ import net.coreprotect.utility.ItemUtils;
 
 public class CacheHandler implements Runnable {
 
-    public static Map<String, Object[]> lookupCache = Collections.synchronizedMap(new HashMap<>());
-    public static Map<String, Object[]> breakCache = Collections.synchronizedMap(new HashMap<>());
-    public static Map<String, Object[]> interactCache = Collections.synchronizedMap(new HashMap<>());
-    public static Map<String, Object[]> entityCache = Collections.synchronizedMap(new HashMap<>());
+    public static Map<String, Object[]> lookupCache = new ConcurrentHashMap<>();
+    public static Map<String, Object[]> breakCache = new ConcurrentHashMap<>();
+    public static Map<String, Object[]> interactCache = new ConcurrentHashMap<>();
+    public static Map<String, Object[]> entityCache = new ConcurrentHashMap<>();
     public static ConcurrentHashMap<String, Object[]> pistonCache = new ConcurrentHashMap<>(16, 0.75f, 2);
     public static ConcurrentHashMap<String, Object[]> spreadCache = new ConcurrentHashMap<>(16, 0.75f, 2);
     public static ConcurrentHashMap<String, Object[]> containerDuplicateCache = new ConcurrentHashMap<>(16, 0.75f, 2);

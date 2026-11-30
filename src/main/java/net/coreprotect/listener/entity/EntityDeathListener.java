@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -55,6 +57,7 @@ import org.bukkit.entity.Zoglin;
 import org.bukkit.entity.Zombie;
 import org.bukkit.entity.ZombieVillager;
 import org.bukkit.entity.memory.MemoryKey;
+import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -74,6 +77,7 @@ import net.coreprotect.CoreProtect;
 import net.coreprotect.platform.bukkit.BukkitAdapter;
 import net.coreprotect.config.Config;
 import net.coreprotect.consumer.Queue;
+import net.coreprotect.database.Database;
 import net.coreprotect.listener.player.EntityInteractionListener;
 import net.coreprotect.platform.paper.PaperAdapter;
 import net.coreprotect.platform.spigot.SpigotAdapter;
@@ -95,6 +99,34 @@ public final class EntityDeathListener extends Queue implements Listener {
         MemoryKey.MEETING_POINT,
         MemoryKey.LAST_WORKED_AT_POI
     };
+    private static final Map<UUID, Object[]> pendingArmorStandBreaks = new ConcurrentHashMap<>();
+
+    // Armor stand contents can't be read on EntityDeathEvent (in survival mode), so the damage listeners capture them here
+    protected static void trackArmorStandBreak(Entity armorStand, String user, ItemStack[] contents, List<Object> pose) {
+        UUID uuid = armorStand.getUniqueId();
+        Object[] pendingBreak = new Object[] { user, contents, pose };
+        pendingArmorStandBreaks.put(uuid, pendingBreak);
+
+        // onEntityDeath logs the break if the hit was lethal, otherwise the capture is discarded on the next tick or when Folia retires the task
+        Runnable discard = () -> pendingArmorStandBreaks.remove(uuid, pendingBreak);
+        Scheduler.scheduleSyncDelayedTask(CoreProtect.getInstance(), discard, discard, armorStand, 0);
+    }
+
+    private static void logArmorStandBreak(ArmorStand armorStand) {
+        Object[] pendingBreak = pendingArmorStandBreaks.remove(armorStand.getUniqueId());
+        if (pendingBreak == null) {
+            return;
+        }
+
+        String user = (String) pendingBreak[0];
+        ItemStack[] contents = (ItemStack[]) pendingBreak[1];
+        @SuppressWarnings("unchecked")
+        List<Object> pose = (List<Object>) pendingBreak[2];
+        Location entityLocation = armorStand.getLocation();
+        Block block = entityLocation.getBlock();
+        Database.containerBreakCheck(user, Material.ARMOR_STAND, armorStand, contents, block.getLocation());
+        Queue.queueBlockBreak(user, block.getState(), Material.ARMOR_STAND, null, (int) entityLocation.getYaw(), pose);
+    }
 
     public static void parseEntityKills(String message) {
         message = message.trim().toLowerCase(Locale.ROOT);
@@ -686,6 +718,10 @@ public final class EntityDeathListener extends Queue implements Listener {
             EntityInteractionListener.flushPendingInteractions(entity);
             Queue.queueEntitySpawnRemoved(entity);
             EntitySpawnTracking.clearTracking(entity.getUniqueId());
+        }
+
+        if (entity instanceof ArmorStand && !(event instanceof Cancellable && ((Cancellable) event).isCancelled())) {
+            logArmorStandBreak((ArmorStand) entity);
         }
 
         logEntityDeath(entity, null);

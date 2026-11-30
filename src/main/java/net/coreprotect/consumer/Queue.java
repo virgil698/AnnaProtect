@@ -35,6 +35,7 @@ import net.coreprotect.model.entity.EntityInteraction;
 import net.coreprotect.model.entity.EntityInteractionAction;
 import net.coreprotect.model.entity.EntityInteractionOrigin;
 import net.coreprotect.model.entity.EntitySpawnData;
+import net.coreprotect.platform.paper.PaperAdapter;
 import net.coreprotect.thread.CacheHandler;
 import net.coreprotect.thread.Scheduler;
 import net.coreprotect.utility.BlockUtils;
@@ -497,6 +498,17 @@ public class Queue {
     }
 
     protected static void queuePlayerChat(Player player, String message, long timestamp) {
+        if (!ConfigHandler.isFolia || PaperAdapter.ADAPTER == null) {
+            enqueuePlayerChat(player, message, timestamp);
+            return;
+        }
+        // Async chat runs off the player's region, so the location is captured on the entity scheduler
+        if (!PaperAdapter.ADAPTER.executeEntityTask(CoreProtect.getInstance(), player, () -> enqueuePlayerChat(player, message, timestamp), () -> { })) {
+            return;
+        }
+    }
+
+    private static void enqueuePlayerChat(Player player, String message, long timestamp) {
         queueStandardData(new Object[] { null, Process.PLAYER_CHAT, null, 0, null, 0, 0, null }, new String[] { player.getName(), null }, new Object[] { timestamp, player.getLocation().clone() }, false, Consumer.consumerStrings, message, Consumer.reserveConsumer());
     }
 

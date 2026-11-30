@@ -6,7 +6,7 @@ NekoProtect 是基于 CoreProtect 的服务器日志、查询与回滚分支。�
 
 ## 运行环境
 
-- 当前 Paper 26.2 API 对应 Java 25；构建和运行 26.2 服务端时使用 JDK/JRE 25。
+- 当前 Paper 26.3 API 对应 Java 25；构建和运行 26.3 服务端时使用 JDK/JRE 25。
 - Bukkit、Spigot、Paper、Folia、MultiPaper 等 Bukkit API 服务端
 - Minecraft API 基线：1.16
 - 默认嵌入式数据库：DuckDB
@@ -244,7 +244,7 @@ item-despawns: true
 
 ## 构建
 
-项目使用 Maven，产物名为 `NekoProtect`。当前依赖的 Paper 26.2 API 由 Java 25 编译，因此本地构建需使用 JDK 25；源码仍保持 `--release 11`。安装 Maven 后执行：
+项目使用 Maven，产物名为 `NekoProtect`。当前依赖的 Paper 26.3 API 由 Java 25 编译，因此本地构建需使用 JDK 25；源码仍保持 `--release 11`。安装 Maven 后执行：
 
 ```powershell
 mvn package

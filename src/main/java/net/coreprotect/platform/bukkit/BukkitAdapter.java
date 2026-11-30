@@ -1,6 +1,8 @@
 package net.coreprotect.platform.bukkit;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -8,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.bukkit.Art;
 import org.bukkit.Chunk;
@@ -71,6 +74,7 @@ public class BukkitAdapter implements BukkitInterface {
     public static final int BUKKIT_V26_0 = 26000;
     public static final int BUKKIT_V26_1 = 26010;
     public static final int BUKKIT_V26_2 = 26020;
+    public static final int BUKKIT_V26_3 = 26030;
 
     public static int getAdapterVersion(int major, int minor) {
         return getAdapterVersion(major, minor, 0);
@@ -90,7 +94,10 @@ public class BukkitAdapter implements BukkitInterface {
      */
     public static void loadAdapter() {
         int bukkitVersion = ConfigHandler.SERVER_VERSION;
-        if (bukkitVersion >= BUKKIT_V26_2) {
+        if (bukkitVersion >= BUKKIT_V26_3) {
+            ADAPTER = new Bukkit_v26_3();
+        }
+        else if (bukkitVersion >= BUKKIT_V26_2) {
             ADAPTER = new Bukkit_v26_2();
         }
         else if (bukkitVersion >= BUKKIT_V1_21_5) {
@@ -384,6 +391,43 @@ public class BukkitAdapter implements BukkitInterface {
     @Override
     public Class<?> getFrameClass(Material material) {
         return ItemFrame.class;
+    }
+
+    @Override
+    public <T extends Entity> T spawn(World world, Location location, Class<T> entityClass, Consumer<? super T> function) {
+        // Bukkit 1.20.1 and earlier only have World#spawn(Location, Class, org.bukkit.util.Consumer)
+        try {
+            Class<?> consumerClass = Class.forName("org.bukkit.util.Consumer");
+            Object consumer = Proxy.newProxyInstance(consumerClass.getClassLoader(), new Class<?>[] { consumerClass }, (proxy, method, args) -> {
+                if (method.getDeclaringClass() == Object.class) {
+                    switch (method.getName()) {
+                        case "equals":
+                            return proxy == args[0];
+                        case "hashCode":
+                            return System.identityHashCode(proxy);
+                        default:
+                            return consumerClass.getName();
+                    }
+                }
+                function.accept(entityClass.cast(args[0]));
+                return null;
+            });
+            Method spawnMethod = World.class.getMethod("spawn", Location.class, Class.class, consumerClass);
+            return entityClass.cast(spawnMethod.invoke(world, location, entityClass, consumer));
+        }
+        catch (InvocationTargetException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            if (cause instanceof Error) {
+                throw (Error) cause;
+            }
+            throw new IllegalStateException(cause);
+        }
+        catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Override

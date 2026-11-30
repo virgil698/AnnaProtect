@@ -231,3 +231,9 @@ publish/
 
 # Server side files
 server/*
+
+# references
+refs/
+
+# Local Maven repository used for offline builds
+.m2repo/

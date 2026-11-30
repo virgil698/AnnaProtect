@@ -3,6 +3,7 @@ package net.coreprotect.platform.bukkit;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import org.bukkit.Art;
 import org.bukkit.Chunk;
@@ -374,6 +375,9 @@ public interface BukkitInterface {
      * @return The frame class
      */
     Class<?> getFrameClass(Material material);
+
+    // Spawns an entity and runs the function on it before it is added to the world.
+    <T extends Entity> T spawn(World world, Location location, Class<T> entityClass, Consumer<? super T> function);
 
     // --------------------------------------------------------------------------
     // Sign methods
