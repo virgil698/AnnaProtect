@@ -3,6 +3,7 @@ package net.coreprotect.listener.entity;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.Locale;
+import java.util.UUID;
 
 import org.bukkit.GameMode;
 import org.bukkit.Material;
@@ -25,13 +26,29 @@ import net.coreprotect.database.Database;
 import net.coreprotect.database.lookup.BlockLookup;
 import net.coreprotect.language.Phrase;
 import net.coreprotect.listener.player.PlayerInteractEntityListener;
+import net.coreprotect.listener.player.inspector.EntityInteractionInspector;
 import net.coreprotect.thread.LookupQueryExecutor;
 import net.coreprotect.utility.Chat;
 import net.coreprotect.utility.Color;
+import net.coreprotect.utility.EntitySpawnTracking;
 import net.coreprotect.utility.MaterialUtils;
 import net.coreprotect.utility.ErrorReporter;
 
 public final class HangingBreakByEntityListener extends Queue implements Listener {
+
+    public static void inspectEntity(final BlockState block, final Player player, final UUID entityUuid) {
+        if (entityUuid == null) {
+            inspectItemFrame(block, player);
+            return;
+        }
+
+        if (!player.hasPermission("coreprotect.inspect")) {
+            Chat.sendMessage(player, Color.DARK_AQUA + "CoreProtect " + Color.WHITE + "- " + Phrase.build(Phrase.NO_PERMISSION));
+            ConfigHandler.inspecting.put(player.getName(), false);
+            return;
+        }
+        new EntityInteractionInspector().performLookup(player, entityUuid, block.getLocation());
+    }
 
     static void inspectItemFrame(final BlockState block, final Player player) {
         // block check
@@ -101,7 +118,7 @@ public final class HangingBreakByEntityListener extends Queue implements Listene
             if (ConfigHandler.inspecting.get(player.getName()) != null) {
                 if (ConfigHandler.inspecting.get(player.getName())) {
                     // block check
-                    inspectItemFrame(blockEvent, player);
+                    inspectEntity(blockEvent, player, EntitySpawnTracking.isCushion(entity) ? entity.getUniqueId() : null);
                     event.setCancelled(true);
                     inspecting = true;
                 }

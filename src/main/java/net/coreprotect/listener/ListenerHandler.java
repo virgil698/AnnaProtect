@@ -70,9 +70,11 @@ import net.coreprotect.listener.world.PortalCreateListener;
 import net.coreprotect.listener.world.StructureGrowListener;
 import net.coreprotect.platform.paper.listener.BlockPreDispenseListener;
 import net.coreprotect.platform.paper.listener.CopperGolemChestListener;
+import net.coreprotect.platform.paper.listener.CushionListener;
 import net.coreprotect.platform.paper.listener.FlowerPotManipulateListener;
 import net.coreprotect.platform.paper.listener.LegacyTNTPrimeListener;
 import net.coreprotect.platform.paper.listener.PaperChatListener;
+import net.coreprotect.platform.spigot.listener.CushionPlaceListener;
 
 public final class ListenerHandler {
 
@@ -95,6 +97,20 @@ public final class ListenerHandler {
         }
         catch (Exception e) {
             // Ignore registration failures to remain compatible with older servers.
+        }
+
+        try {
+            Class.forName("io.papermc.paper.event.entity.EntityBreakEvent");
+            pluginManager.registerEvents(new CushionListener(), plugin);
+        }
+        catch (ClassNotFoundException | LinkageError e) {
+            try {
+                Class.forName("org.bukkit.entity.Cushion");
+                pluginManager.registerEvents(new CushionPlaceListener(), plugin);
+            }
+            catch (ClassNotFoundException | LinkageError ignored) {
+                // Cushions are unavailable on older server APIs.
+            }
         }
 
         // Block Listeners
