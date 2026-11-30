@@ -64,16 +64,18 @@ public class Teleport {
                             Block blockBelow = location.getWorld().getBlockAt(playerX, below, playerZ);
 
                             if (checkY < worldHeight && unsafeBlocks.contains(blockBelow.getType())) {
+                                if (ConfigHandler.isFolia) {
+                                    // Folia stops region ticks before a temporary block could be restored, so keep scanning for real support
+                                    safeBlock = false;
+                                    checkY++;
+                                    continue;
+                                }
+
                                 alert = true;
                                 Location revertLocation = block1.getLocation();
                                 BlockData revertBlockData = block1.getBlockData();
                                 revertBlocks.put(revertLocation, revertBlockData);
-                                if (!ConfigHandler.isFolia) {
-                                    block1.setType(Material.BARRIER);
-                                }
-                                else {
-                                    block1.setType(Material.DIRT);
-                                }
+                                block1.setType(Material.BARRIER);
                                 checkY++;
 
                                 Scheduler.scheduleSyncDelayedTask(CoreProtect.getInstance(), () -> {
