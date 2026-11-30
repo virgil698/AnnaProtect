@@ -3,6 +3,7 @@ package net.coreprotect.database.rollback;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.DyeColor;
 import org.bukkit.Location;
@@ -39,13 +40,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+import net.coreprotect.CoreProtect;
 import net.coreprotect.platform.bukkit.BukkitAdapter;
+import net.coreprotect.config.ConfigHandler;
 import net.coreprotect.consumer.Queue;
 import net.coreprotect.listener.player.InventoryChangeListener;
 import net.coreprotect.model.BlockGroup;
 import net.coreprotect.model.PendingBlockChange;
 import net.coreprotect.platform.paper.PaperAdapter;
 import net.coreprotect.thread.CacheHandler;
+import net.coreprotect.thread.Scheduler;
 import net.coreprotect.utility.BlockUtils;
 import net.coreprotect.utility.ChestTool;
 import net.coreprotect.utility.EntityUtils;
@@ -57,7 +61,7 @@ import net.coreprotect.utility.entity.HangingUtil;
 
 public class RollbackBlockHandler extends Queue {
 
-    public static boolean processBlockChange(World bukkitWorld, Block block, Object[] row, int rollbackType, boolean clearInventories, Map<Block, PendingBlockChange> chunkChanges, boolean countBlock, Material oldTypeMaterial, Material pendingChangeType, BlockData pendingChangeData, RollbackCounters counters, BlockData rawBlockData, Material changeType, boolean changeBlock, BlockData changeBlockData, ArrayList<Object> meta, BlockData blockData, String rowUser, Material rowType, int rowX, int rowY, int rowZ, int rowTypeRaw, int rowData, int rowAction, int rowWorldId, String blockDataString) {
+    public static boolean processBlockChange(World bukkitWorld, Block block, Object[] row, int rollbackType, boolean clearInventories, Map<Block, PendingBlockChange> chunkChanges, boolean countBlock, Material oldTypeMaterial, Material pendingChangeType, BlockData pendingChangeData, RollbackCounters counters, BlockData rawBlockData, Material changeType, boolean changeBlock, BlockData changeBlockData, ArrayList<Object> meta, BlockData blockData, String rowUser, Material rowType, int rowX, int rowY, int rowZ, int rowTypeRaw, int rowData, int rowAction, int rowWorldId, String blockDataString, EntitySpawnRollbackHandler.Context context) {
         int unixtimestamp = (int) (System.currentTimeMillis() / 1000L);
 
         try {
@@ -65,13 +69,7 @@ public class RollbackBlockHandler extends Queue {
                 /* If modifying the head of a piston, update the base piston block to prevent it from being destroyed */
                 if (changeBlockData instanceof PistonHead) {
                     PistonHead pistonHead = (PistonHead) changeBlockData;
-                    Block pistonBlock = block.getRelative(pistonHead.getFacing().getOppositeFace());
-                    BlockData pistonData = pistonBlock.getBlockData();
-                    if (pistonData instanceof Piston) {
-                        Piston piston = (Piston) pistonData;
-                        piston.setExtended(false);
-                        pistonBlock.setBlockData(piston, false);
-                    }
+                    retractPistonPartner(block, pistonHead.getFacing().getOppositeFace(), context);
                 }
                 else if (rowType == Material.MOVING_PISTON && blockData instanceof TechnicalPiston && !(blockData instanceof PistonHead)) {
                     TechnicalPiston technicalPiston = (TechnicalPiston) blockData;
@@ -234,7 +232,7 @@ public class RollbackBlockHandler extends Queue {
                             int worldMinHeight = BukkitAdapter.ADAPTER.getMinHeight(bukkitWorld);
                             if (bisectLocation.getBlockY() >= worldMinHeight && bisectLocation.getBlockY() < worldMaxHeight) {
                                 Block bisectBlock = block.getWorld().getBlockAt(bisectLocation);
-                                BlockUtils.prepareTypeAndData(chunkChanges, bisectBlock, rowType, null, false);
+                                applyPartner(bisectBlock, rowType, null, chunkChanges, context);
 
                                 if (countBlock) {
                                     counters.addBlocks(1);
@@ -245,7 +243,7 @@ public class RollbackBlockHandler extends Queue {
                             Bed bed = (Bed) removeBlockData;
                             if (bed.getPart() == Part.FOOT) {
                                 Block adjacentBlock = block.getRelative(bed.getFacing());
-                                BlockUtils.prepareTypeAndData(chunkChanges, adjacentBlock, rowType, null, false);
+                                applyPartner(adjacentBlock, rowType, null, chunkChanges, context);
                             }
                         }
 
@@ -462,7 +460,7 @@ public class RollbackBlockHandler extends Queue {
                     int worldMinHeight = BukkitAdapter.ADAPTER.getMinHeight(bukkitWorld);
                     if (bisectLocation.getBlockY() >= worldMinHeight && bisectLocation.getBlockY() < worldMaxHeight) {
                         Block bisectBlock = block.getWorld().getBlockAt(bisectLocation);
-                        BlockUtils.prepareTypeAndData(chunkChanges, bisectBlock, rowType, bisectData, false);
+                        applyPartner(bisectBlock, rowType, bisectData, chunkChanges, context);
                     }
 
                     BlockUtils.prepareTypeAndData(chunkChanges, block, rowType, blockData, false);
@@ -477,7 +475,7 @@ public class RollbackBlockHandler extends Queue {
                         Block adjacentBlock = block.getRelative(bed.getFacing());
                         Bed bedData = (Bed) rawBlockData.clone();
                         bedData.setPart(Part.HEAD);
-                        BlockUtils.prepareTypeAndData(chunkChanges, adjacentBlock, rowType, bedData, false);
+                        applyPartner(adjacentBlock, rowType, bedData, chunkChanges, context);
                         if (countBlock) {
                             counters.addBlocks(1);
                         }
@@ -590,6 +588,123 @@ public class RollbackBlockHandler extends Queue {
                 BlockUtils.setTypeAndData(chunkChange.getKey(), null, change.blockData(), !changeToAir && applyPhysics);
             }
         }
+    }
+
+    private static void applyPartner(Block block, Material type, BlockData blockData, Map<Block, PendingBlockChange> chunkChanges, EntitySpawnRollbackHandler.Context context) {
+        // The partner write replaces any queued change for the same block, like the inline prepare call it replaces
+        chunkChanges.remove(block);
+        if (isOwnedByCurrentRegion(block)) {
+            BlockUtils.setTypeAndData(block, type, blockData, false);
+            return;
+        }
+
+        World world = block.getWorld();
+        int chunkX = block.getX() >> 4;
+        int chunkZ = block.getZ() >> 4;
+        if (context == null || !world.isChunkLoaded(chunkX, chunkZ)) {
+            return;
+        }
+
+        Location location = block.getLocation();
+        CompletableFuture<Boolean> completion = new CompletableFuture<>();
+        context.addPending(completion);
+        Runnable task = () -> {
+            if (!context.beginMutation()) {
+                completion.complete(false);
+                return;
+            }
+            try {
+                if (isOwnedByCurrentRegion(block)) {
+                    BlockUtils.setTypeAndData(block, type, blockData, false);
+                    completion.complete(true);
+                }
+                else {
+                    completion.complete(false);
+                }
+            }
+            catch (RuntimeException e) {
+                ErrorReporter.report(e);
+                completion.complete(false);
+            }
+            finally {
+                if (!completion.isDone()) {
+                    completion.complete(false);
+                }
+                context.endMutation();
+            }
+        };
+        try {
+            Scheduler.scheduleSyncDelayedTask(CoreProtect.getInstance(), task, location, 0);
+        }
+        catch (RuntimeException e) {
+            ErrorReporter.report(e);
+            completion.complete(false);
+        }
+    }
+
+    private static void retractPistonPartner(Block block, BlockFace face, EntitySpawnRollbackHandler.Context context) {
+        Runnable retract = () -> {
+            Block pistonBlock = block.getRelative(face);
+            BlockData pistonData = pistonBlock.getBlockData();
+            if (pistonData instanceof Piston) {
+                Piston piston = (Piston) pistonData;
+                piston.setExtended(false);
+                pistonBlock.setBlockData(piston, false);
+            }
+        };
+
+        Block partner = block.getRelative(face);
+        if (isOwnedByCurrentRegion(partner)) {
+            retract.run();
+            return;
+        }
+
+        World world = partner.getWorld();
+        int chunkX = partner.getX() >> 4;
+        int chunkZ = partner.getZ() >> 4;
+        if (context == null || !world.isChunkLoaded(chunkX, chunkZ)) {
+            return;
+        }
+
+        Location location = partner.getLocation();
+        CompletableFuture<Boolean> completion = new CompletableFuture<>();
+        context.addPending(completion);
+        Runnable task = () -> {
+            if (!context.beginMutation()) {
+                completion.complete(false);
+                return;
+            }
+            try {
+                if (isOwnedByCurrentRegion(partner)) {
+                    retract.run();
+                    completion.complete(true);
+                }
+                else {
+                    completion.complete(false);
+                }
+            }
+            catch (RuntimeException e) {
+                ErrorReporter.report(e);
+                completion.complete(false);
+            }
+            finally {
+                if (!completion.isDone()) {
+                    completion.complete(false);
+                }
+                context.endMutation();
+            }
+        };
+        try {
+            Scheduler.scheduleSyncDelayedTask(CoreProtect.getInstance(), task, location, 0);
+        }
+        catch (RuntimeException e) {
+            ErrorReporter.report(e);
+            completion.complete(false);
+        }
+    }
+
+    private static boolean isOwnedByCurrentRegion(Block block) {
+        return !ConfigHandler.isFolia || PaperAdapter.ADAPTER == null || PaperAdapter.ADAPTER.isOwnedByCurrentRegion(block.getWorld(), block.getX() >> 4, block.getZ() >> 4);
     }
 
     private static boolean isAirChange(PendingBlockChange change) {
